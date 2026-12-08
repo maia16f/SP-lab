@@ -86,4 +86,30 @@ public class EventController {
             return ResponseEntity.ok(summary);
         }).orElse(ResponseEntity.notFound().build());
     }
+    @DeleteMapping("/events/{id}")
+    public ResponseEntity<Void> deleteEvent(@PathVariable Long id) {
+        if (!eventRepository.existsById(id)) {
+            return ResponseEntity.notFound().build();
+        }
+        eventRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/events/{eventId}/categories/{categoryId}")
+    public ResponseEntity<Void> deleteCategory(@PathVariable Long eventId, @PathVariable Long categoryId) {
+        return eventRepository.findById(eventId).map(event -> {
+            event.getCategories().removeIf(cat -> cat.getId().equals(categoryId));
+            eventRepository.save(event);
+            return ResponseEntity.noContent().<Void>build();
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/categories/{categoryId}/tasks/{taskId}")
+    public ResponseEntity<Void> deleteTask(@PathVariable Long categoryId, @PathVariable Long taskId) {
+        return categoryRepository.findById(categoryId).map(category -> {
+            category.getTasks().removeIf(task -> task.getId().equals(taskId));
+            categoryRepository.save(category);
+            return ResponseEntity.noContent().<Void>build();
+        }).orElse(ResponseEntity.notFound().build());
+    }
 }
