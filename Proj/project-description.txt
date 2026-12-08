@@ -1,0 +1,18 @@
+Project Title: Event & Party Planner
+
+Description:
+A Spring Boot web application for organizing events and parties using a tree-based data structure.
+
+Tree Structure:
+Event -> Category (e.g., Catering, Music, Decor) -> Task -> [Note, PhotoURL, Cost ($), PrepTime (mins)]
+
+Core Functionalities:
+- <add>: Create events, add categories and tasks, and attach leaf details (notes, photos, costs, preparation time) via REST API and web UI.
+- <view>: Display the full hierarchical tree structure of an event.
+- <summary>: Compute aggregated statistics for an event (total budget/cost, total preparation time in minutes, and total number of tasks).
+
+Tech Stack:
+- Backend: Java, Spring Boot (RESTful API)
+- Database: H2 Database (Spring Data JPA)
+- Frontend: Simple HTML/CSS/JavaScript web interface
+- Version Control: Git with feature branches per functionality
