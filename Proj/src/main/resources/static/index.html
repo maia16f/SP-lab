@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Event & Party Planner</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 0 20px; background: #f7f8fa; color: #222; }
+        h1 { text-align: center; color: #2c3e50; }
+        .card { background: white; padding: 16px; border-radius: 8px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        input, button { padding: 8px; margin: 4px 2px; border-radius: 4px; border: 1px solid #ccc; }
+        button { background: #3498db; color: white; border: none; cursor: pointer; }
+        button:hover { background: #2980b9; }
+        .btn-summary { background: #27ae60; }
+        .btn-summary:hover { background: #219150; }
+        .category { margin-left: 20px; padding: 10px; border-left: 3px solid #3498db; margin-top: 10px; background: #f9fbfd; }
+        .task { margin-left: 20px; padding: 6px 10px; border-left: 2px solid #95a5a6; margin-top: 6px; font-size: 14px; }
+        .summary-box { margin-top: 10px; padding: 10px; background: #eafaf1; border: 1px solid #27ae60; border-radius: 6px; }
+        img.thumb { max-height: 45px; vertical-align: middle; margin-left: 8px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+<h1>Event & Party Planner</h1>
+
+<div class="card">
+    <h3>Add New Event</h3>
+    <input type="text" id="eventName" placeholder="Event Name (e.g., Graduation Party)">
+    <input type="date" id="eventDate">
+    <button onclick="createEvent()">Add Event</button>
+</div>
+
+<div id="eventsContainer"></div>
+
+<script>
+    async function loadEvents() {
+        const res = await fetch('/api/events');
+        const events = await res.json();
+        const container = document.getElementById('eventsContainer');
+        container.innerHTML = '';
+
+        events.forEach(ev => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.innerHTML = `
+                    <h2>${ev.name} <small style="color:#666;">(${ev.eventDate || 'No date'})</small></h2>
+                    <button class="btn-summary" onclick="loadSummary(${ev.id})">View Summary</button>
+                    <div id="summary-${ev.id}"></div>
+
+                    <div style="margin-top:10px;">
+                        <input type="text" id="cat-name-${ev.id}" placeholder="New Category (e.g., Catering)">
+                        <button onclick="addCategory(${ev.id})">+ Add Category</button>
+                    </div>
+
+                    <div>
+                        ${(ev.categories || []).map(cat => `
+                            <div class="category">
+                                <strong>Category: ${cat.name}</strong>
+                                <div style="margin-top:6px;">
+                                    <input type="text" id="t-name-${cat.id}" placeholder="Task name">
+                                    <input type="text" id="t-note-${cat.id}" placeholder="Note">
+                                    <input type="text" id="t-photo-${cat.id}" placeholder="Photo URL (optional)">
+                                    <input type="number" id="t-cost-${cat.id}" placeholder="Cost ($)" style="width:80px;">
+                                    <input type="number" id="t-time-${cat.id}" placeholder="Prep (min)" style="width:90px;">
+                                    <button onclick="addTask(${cat.id})">+ Add Task</button>
+                                </div>
+                                ${(cat.tasks || []).map(t => `
+                                    <div class="task">
+                                        <strong>${t.name}</strong> — ${t.note || 'No note'} |
+                                        Cost: <b>$${t.cost}</b> | Prep: <b>${t.prepTimeMinutes} min</b>
+                                        ${t.photoUrl ? `<img class="thumb" src="${t.photoUrl}" alt="photo">` : ''}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            container.appendChild(div);
+        });
+    }
+
+    async function createEvent() {
+        const name = document.getElementById('eventName').value;
+        const eventDate = document.getElementById('eventDate').value;
+        if (!name) return alert('Enter an event name!');
+        await fetch('/api/events', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, eventDate })
+        });
+        document.getElementById('eventName').value = '';
+        loadEvents();
+    }
+
+    async function addCategory(eventId) {
+        const name = document.getElementById(`cat-name-${eventId}`).value;
+        if (!name) return alert('Enter a category name!');
+        await fetch(`/api/events/${eventId}/categories`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+        });
+        loadEvents();
+    }
+
+    async function addTask(categoryId) {
+        const name = document.getElementById(`t-name-${categoryId}`).value;
+        const note = document.getElementById(`t-note-${categoryId}`).value;
+        const photoUrl = document.getElementById(`t-photo-${categoryId}`).value;
+        const cost = parseFloat(document.getElementById(`t-cost-${categoryId}`).value) || 0;
+        const prepTimeMinutes = parseInt(document.getElementById(`t-time-${categoryId}`).value) || 0;
+        if (!name) return alert('Enter a task name!');
+        await fetch(`/api/categories/${categoryId}/tasks`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, note, photoUrl, cost, prepTimeMinutes })
+        });
+        loadEvents();
+    }
+
+    async function loadSummary(eventId) {
+        const res = await fetch(`/api/events/${eventId}/summary`);
+        const s = await res.json();
+        document.getElementById(`summary-${eventId}`).innerHTML = `
+                <div class="summary-box">
+                    <strong>Summary for ${s.eventName}:</strong>
+                    Categories: <b>${s.totalCategories}</b> |
+                    Tasks: <b>${s.totalTasks}</b> |
+                    Total Cost: <b>$${s.totalCost.toFixed(2)}</b> |
+                    Total Prep Time: <b>${s.totalPrepTimeMinutes} mins</b>
+                </div>
+            `;
+    }
+
+    loadEvents();
+</script>
+</body>
+</html>
