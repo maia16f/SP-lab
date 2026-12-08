@@ -7,6 +7,7 @@ import ro.info.uvt.eventplanner.model.Event;
 import ro.info.uvt.eventplanner.model.TaskItem;
 import ro.info.uvt.eventplanner.repository.CategoryRepository;
 import ro.info.uvt.eventplanner.repository.EventRepository;
+import ro.info.uvt.eventplanner.model.EventSummary;
 
 import java.util.List;
 
@@ -57,6 +58,32 @@ public class EventController {
         return categoryRepository.findById(categoryId).map(category -> {
             category.getTasks().add(task);
             return ResponseEntity.ok(categoryRepository.save(category));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+    @GetMapping("/events/{id}/summary")
+    public ResponseEntity<EventSummary> getEventSummary(@PathVariable Long id) {
+        return eventRepository.findById(id).map(event -> {
+            int totalCategories = event.getCategories().size();
+            int totalTasks = 0;
+            double totalCost = 0.0;
+            int totalPrepTime = 0;
+
+            for (Category category : event.getCategories()) {
+                totalTasks += category.getTasks().size();
+                for (TaskItem task : category.getTasks()) {
+                    totalCost += task.getCost();
+                    totalPrepTime += task.getPrepTimeMinutes();
+                }
+            }
+
+            EventSummary summary = new EventSummary(
+                    event.getName(),
+                    totalCategories,
+                    totalTasks,
+                    totalCost,
+                    totalPrepTime
+            );
+            return ResponseEntity.ok(summary);
         }).orElse(ResponseEntity.notFound().build());
     }
 }
